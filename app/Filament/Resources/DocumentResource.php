@@ -51,7 +51,7 @@ class DocumentResource extends Resource
                     ->html()
                     ->formatStateUsing(function ($record, $state): string {
                         $perjanjian = e($record?->jenisPerjanjianMaster?->nama ?? '');
-                        $badge = $perjanjian ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="gray" class="w-max mb-1">' . $perjanjian . '</x-filament::badge>') : '';
+                        $badge = $perjanjian ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="primary" class="w-max mb-1">' . $perjanjian . '</x-filament::badge>') : '';
                         $nomor = e($state ?: '-');
                         $nomorMitra = $record?->nomor_dokumen_mitra ? '<span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">' . e($record->nomor_dokumen_mitra) . '</span>' : '';
                         return '<div class="flex flex-col py-0.5">' . $badge . '<span class="text-sm text-gray-950 dark:text-white">' . $nomor . '</span>' . $nomorMitra . '</div>';
@@ -70,7 +70,7 @@ class DocumentResource extends Resource
                     ->html()
                     ->formatStateUsing(function ($record, $state): string {
                         $jenis = e($record?->jenisKerjaSamaMaster?->nama ?? '');
-                        $badge = $jenis ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="gray" class="w-max mb-1">' . $jenis . '</x-filament::badge>') : '';
+                        $badge = $jenis ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="primary" class="w-max mb-1">' . $jenis . '</x-filament::badge>') : '';
                         return '<div class="flex flex-col py-0.5">' . $badge . '<span class="text-sm text-gray-950 dark:text-white whitespace-normal break-words">' . e($state ?? '—') . '</span></div>';
                     })
                     ->searchable(query: function ($query, string $search) {
@@ -188,11 +188,11 @@ class DocumentResource extends Resource
                     ->modalHeading(function (Partnership $record): string {
                         $nomor = $record->nomor_dokumen ?: ($record->nomor_dokumen_mitra ?: '-');
                         if ($record->nomor_dokumen && $record->nomor_dokumen_mitra && $record->nomor_dokumen !== $record->nomor_dokumen_mitra) {
-                            $nomor = $record->nomor_dokumen . ' / ' . $record->nomor_dokumen_mitra;
+                            $nomor = $record->nomor_dokumen . ' - ' . $record->nomor_dokumen_mitra;
                         }
                         return 'Preview Dokumen (' . $nomor . ') — ' . ($record->nama_kerja_sama ?: 'Tanpa Judul');
                     })
-                    ->modalWidth('5xl')
+                    ->modalWidth('7xl')
                     ->modalContent(fn (Partnership $record) => view('filament.components.document-preview-modal', ['record' => $record]))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Tutup')

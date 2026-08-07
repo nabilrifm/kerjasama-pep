@@ -15,10 +15,10 @@ use Filament\Forms\Components\Tabs;
 class PartnershipResource extends Resource
 {
     protected static ?string $model = Partnership::class;
-    protected static ?string $navigationIcon = null;
-    protected static ?string $navigationGroup = 'Proses';
+    protected static ?string $navigationIcon = 'heroicon-o-arrow-path';
+    protected static ?string $navigationGroup = null;
     protected static ?int $navigationSort = 1;
-    protected static ?string $navigationLabel = 'Kerja Sama';
+    protected static ?string $navigationLabel = 'Proses';
     protected static ?string $modelLabel = 'Kerja Sama';
     protected static ?string $pluralModelLabel = 'Kerja Sama';
     protected static ?string $slug = 'kerja-sama';
@@ -43,6 +43,14 @@ class PartnershipResource extends Resource
                                         ->relationship('jenisKerjaSamaMaster', 'nama')
                                         ->visible(fn ($record) => $record !== null && in_array($record->status, ['Proses Penandatanganan', 'Ditandatangani', 'Implementasi'])),
                                 ])->columnSpanFull(),
+                                Forms\Components\Grid::make(2)->schema([
+                                    Forms\Components\TextInput::make('nomor_dokumen')
+                                        ->label('Nomor Dokumen Internal')
+                                        ->visible(fn ($record) => $record !== null && in_array($record->status, ['Ditandatangani', 'Implementasi'])),
+                                    Forms\Components\TextInput::make('nomor_dokumen_mitra')
+                                        ->label('Nomor Dokumen Mitra')
+                                        ->visible(fn ($record) => $record !== null && in_array($record->status, ['Ditandatangani', 'Implementasi'])),
+                                ])->columnSpanFull(),
                                 Forms\Components\Select::make('mitra_id')
                                     ->relationship('mitra', 'nama_mitra')
                                     ->required()
@@ -57,15 +65,79 @@ class PartnershipResource extends Resource
                                     ->visible(fn ($record) => $record !== null && in_array($record->status, ['Ditandatangani', 'Implementasi'])),
                                 Forms\Components\Grid::make(3)->schema([
                                     Forms\Components\DatePicker::make('tanggal_perjanjian')
-                                        ->visible(fn ($record) => $record !== null && in_array($record->status, ['Proses Penandatanganan', 'Ditandatangani', 'Implementasi'])),
+                                        ->live(onBlur: true)
+                                        ->afterStateUpdated(function ($state, $get, $set) {
+                                            $start = $state;
+                                            $end = $get('tanggal_berakhir');
+                                            if ($start && $end) {
+                                                try {
+                                                    $startDate = \Carbon\Carbon::parse($start);
+                                                    $endDate = \Carbon\Carbon::parse($end);
+                                                    if ($startDate->year >= 1900 && $endDate->year >= 1900 && $startDate->lte($endDate)) {
+                                                        $bulan = (int) $startDate->diffInMonths($endDate);
+                                                        if ($bulan >= 12) {
+                                                            $tahun = round($bulan / 12, 1);
+                                                            $set('lama_pelaksanaan', ($tahun == (int)$tahun ? (int)$tahun : $tahun) . ' Tahun');
+                                                        } else {
+                                                            $set('lama_pelaksanaan', $bulan . ' Bulan');
+                                                        }
+                                                    } else {
+                                                        $set('lama_pelaksanaan', null);
+                                                    }
+                                                } catch (\Exception $e) {
+                                                    $set('lama_pelaksanaan', null);
+                                                }
+                                            }
+                                        })
+                                        ->visible(fn ($record) => $record !== null && in_array($record->status, ['Ditandatangani', 'Implementasi'])),
                                     Forms\Components\DatePicker::make('tanggal_berakhir')
-                                        ->visible(fn ($record) => $record !== null && in_array($record->status, ['Proses Penandatanganan', 'Ditandatangani', 'Implementasi'])),
+                                        ->afterOrEqual('tanggal_perjanjian')
+                                        ->minDate(fn ($get) => $get('tanggal_perjanjian'))
+                                        ->live(onBlur: true)
+                                        ->helperText(function ($get) {
+                                            $start = $get('tanggal_perjanjian');
+                                            $end = $get('tanggal_berakhir');
+                                            if ($start && $end) {
+                                                try {
+                                                    $startDate = \Carbon\Carbon::parse($start);
+                                                    $endDate = \Carbon\Carbon::parse($end);
+                                                    if ($startDate->year >= 1900 && $endDate->year >= 1900 && $startDate->gt($endDate)) {
+                                                        return new \Illuminate\Support\HtmlString('<span class="text-rose-600 dark:text-rose-400 font-medium text-xs" style="color: #e11d48;">Tanggal berakhir tidak boleh lebih awal dari tanggal perjanjian.</span>');
+                                                    }
+                                                } catch (\Exception $e) { }
+                                            }
+                                            return null;
+                                        })
+                                        ->afterStateUpdated(function ($state, $get, $set) {
+                                            $start = $get('tanggal_perjanjian');
+                                            $end = $state;
+                                            if ($start && $end) {
+                                                try {
+                                                    $startDate = \Carbon\Carbon::parse($start);
+                                                    $endDate = \Carbon\Carbon::parse($end);
+                                                    if ($startDate->year >= 1900 && $endDate->year >= 1900 && $startDate->lte($endDate)) {
+                                                        $bulan = (int) $startDate->diffInMonths($endDate);
+                                                        if ($bulan >= 12) {
+                                                            $tahun = round($bulan / 12, 1);
+                                                            $set('lama_pelaksanaan', ($tahun == (int)$tahun ? (int)$tahun : $tahun) . ' Tahun');
+                                                        } else {
+                                                            $set('lama_pelaksanaan', $bulan . ' Bulan');
+                                                        }
+                                                    } else {
+                                                        $set('lama_pelaksanaan', null);
+                                                    }
+                                                } catch (\Exception $e) {
+                                                    $set('lama_pelaksanaan', null);
+                                                }
+                                            }
+                                        })
+                                        ->visible(fn ($record) => $record !== null && in_array($record->status, ['Ditandatangani', 'Implementasi'])),
                                     Forms\Components\TextInput::make('lama_pelaksanaan')
                                         ->label('Lama Pelaksanaan')
                                         ->afterStateHydrated(fn ($component, $record) => $component->state($record?->lama_pelaksanaan))
                                         ->disabled()
                                         ->dehydrated(false)
-                                        ->visible(fn ($record) => $record !== null && !empty($record->tanggal_perjanjian) && !empty($record->tanggal_berakhir) && in_array($record->status, ['Proses Penandatanganan', 'Ditandatangani', 'Implementasi'])),
+                                        ->visible(fn ($record) => $record !== null && !empty($record->tanggal_perjanjian) && !empty($record->tanggal_berakhir) && in_array($record->status, ['Ditandatangani', 'Implementasi'])),
                                 ])->columnSpanFull(),
 
                                 Forms\Components\TextInput::make('jumlah_peserta')
@@ -128,7 +200,7 @@ class PartnershipResource extends Resource
                     ->html()
                     ->formatStateUsing(function ($record, $state): string {
                         $perjanjian = e($record?->jenisPerjanjianMaster?->nama ?? '');
-                        $badge = $perjanjian ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="gray" class="w-max mb-1">' . $perjanjian . '</x-filament::badge>') : '';
+                        $badge = $perjanjian ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="primary" class="w-max mb-1">' . $perjanjian . '</x-filament::badge>') : '';
                         $nomor = e($state ?: '-');
                         $nomorMitra = $record?->nomor_dokumen_mitra ? '<span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">' . e($record->nomor_dokumen_mitra) . '</span>' : '';
                         return '<div class="flex flex-col py-0.5">' . $badge . '<span class="text-sm text-gray-950 dark:text-white">' . $nomor . '</span>' . $nomorMitra . '</div>';
@@ -147,7 +219,7 @@ class PartnershipResource extends Resource
                     ->html()
                     ->formatStateUsing(function ($record, $state): string {
                         $jenis = e($record?->jenisKerjaSamaMaster?->nama ?? '');
-                        $badge = $jenis ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="gray" class="w-max mb-1">' . $jenis . '</x-filament::badge>') : '';
+                        $badge = $jenis ? \Illuminate\Support\Facades\Blade::render('<x-filament::badge color="primary" class="w-max mb-1">' . $jenis . '</x-filament::badge>') : '';
                         return '<div class="flex flex-col py-0.5">' . $badge . '<span class="text-sm text-gray-950 dark:text-white whitespace-normal break-words">' . e($state ?? '—') . '</span></div>';
                     })
                     ->searchable(query: function ($query, string $search) {
@@ -155,15 +227,6 @@ class PartnershipResource extends Resource
                               ->orWhereHas('jenisKerjaSamaMaster', fn ($q) => $q->where('nama', 'like', "%{$search}%"));
                     })
                     ->wrap(),
-                Tables\Columns\TextColumn::make('status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'Proses Pembahasan' => 'warning',
-                        'Proses Penandatanganan' => 'indigo',
-                        'Ditandatangani' => 'success',
-                        'Implementasi' => 'info',
-                        default => 'gray',
-                    }),
                 Tables\Columns\TextColumn::make('tanggal_perjanjian')
                     ->label('Tanggal Perjanjian')
                     ->sortable()
@@ -172,6 +235,15 @@ class PartnershipResource extends Resource
                     ->label('Tanggal Berakhir Perjanjian')
                     ->sortable()
                     ->formatStateUsing(fn ($state): string => $state ? \Carbon\Carbon::parse($state)->locale('id')->translatedFormat('d F Y') : '—'),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Proses Pembahasan' => 'warning',
+                        'Proses Penandatanganan' => 'indigo',
+                        'Ditandatangani' => 'info',
+                        'Implementasi' => 'success',
+                        default => 'gray',
+                    }),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('jenis_perjanjian_id')
@@ -243,7 +315,30 @@ class PartnershipResource extends Resource
                     }),
             ], layout: \Filament\Tables\Enums\FiltersLayout::AboveContentCollapsible)
             ->filtersFormColumns(4)
-            ->actions([])
+            ->actions([
+                Tables\Actions\Action::make('download')
+                    ->label('Unduh Dokumen')
+                    ->tooltip('Unduh Dokumen')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->iconButton()
+                    ->url(function (Partnership $record) {
+                        $val = $record->file_dokumen_final;
+                        if (!$val) return null;
+                        
+                        if (is_array($val) && count($val) > 0) {
+                            $val = array_values($val)[0];
+                        } elseif (is_string($val) && str_starts_with($val, '[') && str_ends_with($val, ']')) {
+                            $decoded = json_decode($val, true);
+                            if (is_array($decoded) && count($decoded) > 0) {
+                                $val = array_values($decoded)[0];
+                            }
+                        }
+                        
+                        return asset('storage/' . ltrim((string) $val, '/'));
+                    })
+                    ->openUrlInNewTab()
+                    ->visible(fn (Partnership $record) => filled($record->file_dokumen_final)),
+            ])
             ->recordUrl(fn ($record): string => static::getUrl('view', ['record' => $record]));
     }
 

@@ -24,57 +24,16 @@ class ViewPartnership extends ViewRecord
                 ->visible(fn (?Partnership $record): bool => $record && $record->status === 'Proses Pembahasan')
                 ->form([
                     Forms\Components\Grid::make(2)->schema([
+                        Forms\Components\DatePicker::make('tanggal')->label('Tanggal Pembahasan')->default(now())->required(),
                         Forms\Components\TextInput::make('nama_kerja_sama')->required(),
                         Forms\Components\Select::make('jenis_kerja_sama_id')
                             ->label('Jenis Kerja Sama')
                             ->options(fn () => \App\Models\JenisKerjaSamaMaster::pluck('nama', 'id')->toArray())
                             ->required(),
-                        Forms\Components\TextInput::make('nomor_dokumen')->label('Nomor Dokumen Internal')->required(),
-                        Forms\Components\TextInput::make('nomor_dokumen_mitra')->label('Nomor Dokumen Mitra'),
-                        Forms\Components\Grid::make(3)->schema([
-                            Forms\Components\DatePicker::make('tanggal_perjanjian')
-                                ->required()
-                                ->label('Tanggal Perjanjian')
-                                ->live()
-                                ->afterStateUpdated(function ($state, $get, $set) {
-                                    $start = $state;
-                                    $end = $get('tanggal_berakhir');
-                                    if ($start && $end) {
-                                        $bulan = (int) \Carbon\Carbon::parse($start)->diffInMonths(\Carbon\Carbon::parse($end));
-                                        if ($bulan >= 12) {
-                                            $tahun = round($bulan / 12, 1);
-                                            $set('lama_pelaksanaan_preview', ($tahun == (int)$tahun ? (int)$tahun : $tahun) . ' Tahun');
-                                        } else {
-                                            $set('lama_pelaksanaan_preview', $bulan . ' Bulan');
-                                        }
-                                    }
-                                }),
-                            Forms\Components\DatePicker::make('tanggal_berakhir')
-                                ->required()
-                                ->label('Tanggal Berakhir')
-                                ->live()
-                                ->afterStateUpdated(function ($state, $get, $set) {
-                                    $start = $get('tanggal_perjanjian');
-                                    $end = $state;
-                                    if ($start && $end) {
-                                        $bulan = (int) \Carbon\Carbon::parse($start)->diffInMonths(\Carbon\Carbon::parse($end));
-                                        if ($bulan >= 12) {
-                                            $tahun = round($bulan / 12, 1);
-                                            $set('lama_pelaksanaan_preview', ($tahun == (int)$tahun ? (int)$tahun : $tahun) . ' Tahun');
-                                        } else {
-                                            $set('lama_pelaksanaan_preview', $bulan . ' Bulan');
-                                        }
-                                    }
-                                }),
-                            Forms\Components\TextInput::make('lama_pelaksanaan_preview')
-                                ->label('Lama Pelaksanaan')
-                                ->disabled()
-                                ->dehydrated(false),
-                        ])->columnSpanFull(),
-                        Forms\Components\DatePicker::make('tanggal')->label('Tanggal Pembahasan')->default(now())->required(),
                         Forms\Components\Textarea::make('memo')->columnSpanFull(),
                         Forms\Components\Textarea::make('tindak_lanjut')->columnSpanFull(),
                         Forms\Components\FileUpload::make('dokumen_file')
+                            ->label('Dokumen Pendukung')
                             ->directory('partnerships/status_docs')
                             ->multiple()
                             ->columnSpanFull(),
@@ -84,10 +43,6 @@ class ViewPartnership extends ViewRecord
                     $record->update([
                         'nama_kerja_sama' => $data['nama_kerja_sama'],
                         'jenis_kerja_sama_id' => $data['jenis_kerja_sama_id'],
-                        'nomor_dokumen' => $data['nomor_dokumen'],
-                        'nomor_dokumen_mitra' => $data['nomor_dokumen_mitra'],
-                        'tanggal_perjanjian' => $data['tanggal_perjanjian'],
-                        'tanggal_berakhir' => $data['tanggal_berakhir'],
                         'status' => 'Proses Penandatanganan',
                     ]);
                     $record->statusHistories()->create([
@@ -144,17 +99,96 @@ class ViewPartnership extends ViewRecord
                 ->visible(fn (?Partnership $record): bool => $record && $record->status === 'Proses Penandatanganan' && $record->statusHistories()->where('status_baru', 'like', '%Draft%')->exists())
                 ->form([
                     Forms\Components\Grid::make(2)->schema([
+                        Forms\Components\DatePicker::make('tanggal')->label('Tanggal Ditandatangani')->default(now())->required(),
                         Forms\Components\FileUpload::make('file_dokumen_final')
                             ->label('Dokumen Final')
                             ->directory('partnerships/final_docs')
                             ->required()
                             ->columnSpanFull(),
+                        Forms\Components\TextInput::make('nomor_dokumen')->label('Nomor Dokumen Internal')->required(),
+                        Forms\Components\TextInput::make('nomor_dokumen_mitra')->label('Nomor Dokumen Mitra'),
+                        Forms\Components\Grid::make(3)->schema([
+                            Forms\Components\DatePicker::make('tanggal_perjanjian')
+                                ->required()
+                                ->label('Tanggal Perjanjian')
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function ($state, $get, $set) {
+                                    $start = $state;
+                                    $end = $get('tanggal_berakhir');
+                                    if ($start && $end) {
+                                        try {
+                                            $startDate = \Carbon\Carbon::parse($start);
+                                            $endDate = \Carbon\Carbon::parse($end);
+                                            if ($startDate->year >= 1900 && $endDate->year >= 1900 && $startDate->lte($endDate)) {
+                                                $bulan = (int) $startDate->diffInMonths($endDate);
+                                                if ($bulan >= 12) {
+                                                    $tahun = round($bulan / 12, 1);
+                                                    $set('lama_pelaksanaan_preview', ($tahun == (int)$tahun ? (int)$tahun : $tahun) . ' Tahun');
+                                                } else {
+                                                    $set('lama_pelaksanaan_preview', $bulan . ' Bulan');
+                                                }
+                                            } else {
+                                                $set('lama_pelaksanaan_preview', null);
+                                            }
+                                        } catch (\Exception $e) {
+                                            $set('lama_pelaksanaan_preview', null);
+                                        }
+                                    }
+                                }),
+                            Forms\Components\DatePicker::make('tanggal_berakhir')
+                                ->required()
+                                ->label('Tanggal Berakhir')
+                                ->afterOrEqual('tanggal_perjanjian')
+                                ->minDate(fn ($get) => $get('tanggal_perjanjian'))
+                                ->live(onBlur: true)
+                                ->helperText(function ($get) {
+                                    $start = $get('tanggal_perjanjian');
+                                    $end = $get('tanggal_berakhir');
+                                    if ($start && $end) {
+                                        try {
+                                            $startDate = \Carbon\Carbon::parse($start);
+                                            $endDate = \Carbon\Carbon::parse($end);
+                                            if ($startDate->year >= 1900 && $endDate->year >= 1900 && $startDate->gt($endDate)) {
+                                                return new \Illuminate\Support\HtmlString('<span class="text-rose-600 dark:text-rose-400 font-medium text-xs" style="color: #e11d48;">Tanggal berakhir tidak boleh lebih awal dari tanggal perjanjian.</span>');
+                                            }
+                                        } catch (\Exception $e) { }
+                                    }
+                                    return null;
+                                })
+                                ->afterStateUpdated(function ($state, $get, $set) {
+                                    $start = $get('tanggal_perjanjian');
+                                    $end = $state;
+                                    if ($start && $end) {
+                                        try {
+                                            $startDate = \Carbon\Carbon::parse($start);
+                                            $endDate = \Carbon\Carbon::parse($end);
+                                            if ($startDate->year >= 1900 && $endDate->year >= 1900 && $startDate->lte($endDate)) {
+                                                $bulan = (int) $startDate->diffInMonths($endDate);
+                                                if ($bulan >= 12) {
+                                                    $tahun = round($bulan / 12, 1);
+                                                    $set('lama_pelaksanaan_preview', ($tahun == (int)$tahun ? (int)$tahun : $tahun) . ' Tahun');
+                                                } else {
+                                                    $set('lama_pelaksanaan_preview', $bulan . ' Bulan');
+                                                }
+                                            } else {
+                                                $set('lama_pelaksanaan_preview', null);
+                                            }
+                                        } catch (\Exception $e) {
+                                            $set('lama_pelaksanaan_preview', null);
+                                        }
+                                    }
+                                }),
+                            Forms\Components\TextInput::make('lama_pelaksanaan_preview')
+                                ->label('Lama Pelaksanaan')
+                                ->disabled()
+                                ->dehydrated(false),
+                        ])->columnSpanFull(),
                         Forms\Components\TextInput::make('jumlah_peserta')->numeric(),
                         Forms\Components\TextInput::make('penerimaan_hasil')->numeric()->label('Penerimaan Hasil Kerja Sama (Rp)'),
-                        Forms\Components\DatePicker::make('tanggal')->label('Tanggal Ditandatangani')->default(now())->required(),
                         Forms\Components\Textarea::make('memo')->columnSpanFull(),
                         Forms\Components\Textarea::make('tindak_lanjut')->columnSpanFull(),
                         Forms\Components\FileUpload::make('dokumen_file')
+                            ->label('Dokumen Pendukung')
                             ->directory('partnerships/status_docs')
                             ->multiple()
                             ->columnSpanFull(),
@@ -164,6 +198,10 @@ class ViewPartnership extends ViewRecord
                     $newStatus = $record->activities()->count() > 0 ? 'Implementasi' : 'Ditandatangani';
                     $record->update([
                         'file_dokumen_final' => $data['file_dokumen_final'],
+                        'nomor_dokumen' => $data['nomor_dokumen'],
+                        'nomor_dokumen_mitra' => $data['nomor_dokumen_mitra'],
+                        'tanggal_perjanjian' => $data['tanggal_perjanjian'],
+                        'tanggal_berakhir' => $data['tanggal_berakhir'],
                         'jumlah_peserta' => $data['jumlah_peserta'] ?? null,
                         'penerimaan_hasil' => $data['penerimaan_hasil'] ?? null,
                         'status' => $newStatus,

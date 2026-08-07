@@ -17,9 +17,9 @@
     }
 @endphp
 
-<div class="w-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-xl p-2 border border-gray-200 dark:border-gray-700">
+<div class="w-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-xl p-2 border border-gray-200 dark:border-gray-700" style="width: 100%; min-height: 700px; height: 78vh;">
     @if ($url)
-        <iframe src="{{ $url }}" class="w-full h-[82vh] rounded-lg border-0 bg-white shadow-sm" allow="autoplay"></iframe>
+        <iframe src="{{ $url }}" class="w-full rounded-lg border-0 bg-white shadow-sm" style="width: 100%; min-height: 680px; height: 100%;" allow="autoplay"></iframe>
     @else
         <div class="flex flex-col items-center justify-center py-16 text-gray-500 dark:text-gray-400 text-center">
             <svg class="w-12 h-12 mb-3 text-gray-400 dark:text-gray-500 stroke-current" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">

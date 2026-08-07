@@ -15,7 +15,7 @@ class PartnershipActivityResource extends Resource
     protected static ?string $model = PartnershipActivity::class;
     protected static bool $shouldRegisterNavigation = false;
     protected static ?string $navigationIcon = null;
-    protected static ?string $navigationGroup = 'Proses';
+    protected static ?string $navigationGroup = null;
     protected static ?int $navigationSort = 2;
     protected static ?string $navigationLabel = 'Implementasi';
     protected static ?string $modelLabel = 'Implementasi';

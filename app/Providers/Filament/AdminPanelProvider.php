@@ -37,8 +37,6 @@ class AdminPanelProvider extends PanelProvider
                 'indigo' => Color::Indigo,
             ])
             ->navigationGroups([
-                NavigationGroup::make('Proses')
-                    ->icon('heroicon-o-arrow-path'),
                 NavigationGroup::make('Master')
                     ->icon('heroicon-o-rectangle-stack'),
                 NavigationGroup::make('Pengaturan')

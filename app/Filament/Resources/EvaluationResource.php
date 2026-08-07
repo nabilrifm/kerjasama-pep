@@ -14,8 +14,8 @@ class EvaluationResource extends Resource
 {
     protected static ?string $model = Evaluation::class;
 
-    protected static ?string $navigationIcon = null;
-    protected static ?string $navigationGroup = 'Proses';
+    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-check';
+    protected static ?string $navigationGroup = null;
     protected static ?int $navigationSort = 3;
     protected static ?string $navigationLabel = 'Evaluasi';
     protected static ?string $modelLabel = 'Evaluasi';

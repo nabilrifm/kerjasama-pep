@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Widgets\CustomAccountWidget;
+use App\Filament\Widgets\DocumentStatsWidget;
 use App\Filament\Widgets\JenisKerjaSamaChart;
 use App\Filament\Widgets\JenisMitraChart;
 use App\Filament\Widgets\JenisPerjanjianChart;
@@ -16,7 +16,7 @@ class Dashboard extends \Filament\Pages\Dashboard
     public function getWidgets(): array
     {
         return [
-            CustomAccountWidget::class,
+            DocumentStatsWidget::class,
             StatsOverviewWidget::class,
             \App\Filament\Widgets\PartnershipPerYearChart::class,
             \App\Filament\Widgets\PartnershipEndedPerYearChart::class,

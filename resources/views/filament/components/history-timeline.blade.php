@@ -25,7 +25,7 @@
                 'action_sentence' => 'Kegiatan Implementasi: ' . ($history->nama_kegiatan ?? 'Pelaksanaan Kerja Sama'),
                 'status_label' => 'Implementasi',
                 'icon' => 'heroicon-o-play',
-                'color' => 'info',
+                'color' => 'success',
             ];
         }
 
@@ -59,14 +59,14 @@
                 'action_sentence' => 'Menyelesaikan proses penandatanganan dan mengunggah dokumen final',
                 'status_label' => $new,
                 'icon' => 'heroicon-o-document-check',
-                'color' => 'success',
+                'color' => ($new === 'Ditandatangani' ? 'info' : 'success'),
             ];
         } elseif (in_array($old, ['Ditandatangani', 'Implementasi']) || in_array($new, ['Ditandatangani', 'Implementasi'])) {
             return [
                 'action_sentence' => 'Melaksanakan dan mencatatkan kegiatan implementasi kerja sama',
                 'status_label' => $new ?? 'Implementasi',
                 'icon' => 'heroicon-o-check-circle',
-                'color' => ($new === 'Ditandatangani' ? 'success' : 'info'),
+                'color' => ($new === 'Ditandatangani' ? 'info' : 'success'),
             ];
         }
         
@@ -160,11 +160,11 @@
                                 </div>
                                 @endif
 
-                                <!-- Dokumen File Row -->
+                                <!-- Dokumen Pendukung Row -->
                                 @if(!empty($history->dokumen_file) && is_array($history->dokumen_file))
                                 <div style="display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
                                     <span class="text-gray-500 dark:text-gray-400 font-medium" style="width: 7.5rem; font-size: 0.85rem; flex-shrink: 0; padding-top: 0.2rem;">
-                                        Dokumen File
+                                        Dokumen Pendukung
                                     </span>
                                     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; flex: 1 1 200px;">
                                         @foreach($history->dokumen_file as $index => $file)

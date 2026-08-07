@@ -40,11 +40,11 @@ class ListPartnerships extends ListRecords
             'ditandatangani' => Tab::make('Ditandatangani')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Ditandatangani'))
                 ->badge($counts->get('Ditandatangani', 0))
-                ->badgeColor('success'),
+                ->badgeColor('info'),
             'implementasi' => Tab::make('Implementasi')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Implementasi'))
                 ->badge($counts->get('Implementasi', 0))
-                ->badgeColor('info'),
+                ->badgeColor('success'),
         ];
     }
 }
