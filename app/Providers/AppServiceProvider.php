@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Support\SubpathHandleRequests;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->fixLivewireUrlsForSubpathDeploy();
+
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
             fn (): string => Blade::render('
@@ -178,5 +182,27 @@ class AppServiceProvider extends ServiceProvider
                 </script>
             ')
         );
+    }
+
+    /**
+     * Livewire emits both of its frontend URLs relative to the domain root, which
+     * breaks when the app is served under /kerjasama. Both fixes are no-ops when the
+     * app is served from a domain root, so this is safe in local development too.
+     *
+     * @see \App\Support\SubpathHandleRequests for the update-endpoint explanation.
+     */
+    private function fixLivewireUrlsForSubpathDeploy(): void
+    {
+        // Script tag src: FrontendAssets::js() uses the raw route URI rather than
+        // url(), so it emits /livewire/livewire.min.js with no base path. The
+        // asset_url config short-circuits that; mirror Livewire's own debug switch.
+        config([
+            'livewire.asset_url' => url(
+                config('app.debug') ? 'livewire/livewire.js' : 'livewire/livewire.min.js'
+            ),
+        ]);
+
+        // data-update-uri: rebind the mechanism so the POST endpoint keeps its prefix.
+        $this->app->instance(HandleRequests::class, new SubpathHandleRequests);
     }
 }
